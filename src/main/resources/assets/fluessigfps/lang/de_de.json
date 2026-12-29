@@ -1,1 +1,4 @@
-{ "key.fluessigfps.toggle": "FluessigFPS an/aus" }
+{
+  "key.fluessigfps.toggle": "FluessigFPS an/aus",
+  "key.fluessigfps.menu": "FluessigFPS Menue"
+}

@@ -11,6 +11,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
+import org.lwjgl.glfw.GLFWVidMode;
 
 import java.io.IOException;
 import java.io.Reader;
@@ -24,10 +25,10 @@ public final class FluessigFps implements ClientModInitializer {
 	private final Path file = FabricLoader.getInstance().getConfigDir().resolve("fluessigfps.properties");
 	private final Properties config = new Properties();
 
-	private KeyMapping toggle;
-	private boolean enabled = true;
-	private int targetFps = 60;
-	private int minRender = 5;
+	private KeyMapping toggle, menu;
+	boolean enabled = true;
+	int targetFps = 240;
+	int minRender = 5;
 	private int ticks;
 
 	// Eigene Einstellungen des Spielers (Obergrenze) und was die Mod zuletzt gesetzt hat.
@@ -40,6 +41,8 @@ public final class FluessigFps implements ClientModInitializer {
 		load();
 		toggle = KeyBindingHelper.registerKeyBinding(new KeyMapping(
 				"key.fluessigfps.toggle", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F8, KeyMapping.Category.MISC));
+		menu = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+				"key.fluessigfps.menu", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F9, KeyMapping.Category.MISC));
 		ClientTickEvents.END_CLIENT_TICK.register(this::tick);
 		ClientLifecycleEvents.CLIENT_STARTED.register(this::recover);
 		ClientLifecycleEvents.CLIENT_STOPPING.register(this::restore);
@@ -47,11 +50,11 @@ public final class FluessigFps implements ClientModInitializer {
 
 	private void tick(Minecraft mc) {
 		while (toggle.consumeClick()) {
-			enabled = !enabled;
-			if (!enabled) restore(mc);
-			config.setProperty("enabled", Boolean.toString(enabled));
-			save();
+			change(mc, !enabled, targetFps, minRender);
 			message(mc, "FluessigFPS: " + (enabled ? "an (Ziel " + targetFps + " FPS)" : "aus"));
+		}
+		while (menu.consumeClick()) {
+			if (mc.screen == null) mc.setScreen(new MenuScreen(this));
 		}
 		if (mc.level == null) {
 			restore(mc);
@@ -73,6 +76,8 @@ public final class FluessigFps implements ClientModInitializer {
 
 		int cap = limit >= 260 ? Integer.MAX_VALUE : limit; // 260 = unbegrenzt
 		int maxLevel = Governor.maxLevel(userRender, userEntity, minRender);
+		// Mit VSync kann der PC nie mehr FPS zeigen als der Bildschirm Hertz hat.
+		if (options.enableVsync().get()) cap = Math.min(cap, refreshRate());
 		if (!governor.sample(mc.getFps(), targetFps, cap, options.enableVsync().get(), maxLevel)) return;
 
 		setRender = Governor.renderAt(governor.level(), userRender, userEntity, minRender);
@@ -81,6 +86,23 @@ public final class FluessigFps implements ClientModInitializer {
 		options.renderDistance().set(setRender);
 		options.entityDistanceScaling().set(setEntity);
 		message(mc, "FluessigFPS: Sichtweite " + setRender + ", Entities " + Math.round(setEntity * 100) + "%");
+	}
+
+	/** Übernimmt Änderungen aus dem Menü oder per Taste. */
+	void change(Minecraft mc, boolean newEnabled, int newTarget, int newMinRender) {
+		restore(mc); // mit den eigenen Einstellungen neu anfangen
+		enabled = newEnabled;
+		targetFps = newTarget;
+		minRender = newMinRender;
+		config.setProperty("enabled", Boolean.toString(enabled));
+		config.setProperty("target_fps", Integer.toString(targetFps));
+		config.setProperty("min_render_distance", Integer.toString(minRender));
+		save();
+	}
+
+	static int refreshRate() {
+		GLFWVidMode mode = GLFW.glfwGetVideoMode(GLFW.glfwGetPrimaryMonitor());
+		return mode == null ? Integer.MAX_VALUE : mode.refreshRate();
 	}
 
 	/** Erkennt, wenn der Spieler selbst etwas ändert: das ist dann die neue Obergrenze. */
@@ -154,7 +176,12 @@ public final class FluessigFps implements ClientModInitializer {
 				System.err.println("FluessigFPS: Konfiguration nicht lesbar: " + e);
 			}
 		}
-		targetFps = number("target_fps", 60, 20, 240);
+		// Einmalig nach dem Update: neues Standardziel 240 statt 60.
+		if (!config.containsKey("config_version")) {
+			config.setProperty("target_fps", "240");
+			config.setProperty("config_version", "2");
+		}
+		targetFps = number("target_fps", 240, 20, 240);
 		minRender = number("min_render_distance", 5, 2, 32);
 		enabled = Boolean.parseBoolean(config.getProperty("enabled", "true"));
 		config.setProperty("target_fps", Integer.toString(targetFps));

@@ -23,6 +23,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp build/libs/fluessigfps-1.0.0.jar FluessigFPS-1.21.11.jar
-          gh release delete v1.0.0 --yes --cleanup-tag || true
-          gh release create v1.0.0 FluessigFPS-1.21.11.jar --target "$GITHUB_SHA" --title "FluessigFPS 1.0.0 (Minecraft 1.21.11)" --notes "Fabric + Fabric API noetig. F8 schaltet die Mod an/aus."
+          cp build/libs/fluessigfps-1.1.0.jar FluessigFPS-1.21.11.jar
+          gh release delete v1.1.0 --yes --cleanup-tag || true
+          gh release create v1.1.0 FluessigFPS-1.21.11.jar --target "$GITHUB_SHA" --title "FluessigFPS 1.1.0 (Minecraft 1.21.11)" --notes "Fabric + Fabric API noetig. F9 oeffnet das Menue, F8 schaltet an/aus."
