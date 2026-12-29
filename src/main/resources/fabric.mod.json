@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "fluessigfps",
+  "version": "${version}",
+  "name": "FluessigFPS",
+  "description": "Haelt die FPS gleichmaessiger, indem Sichtweite und Entity-Entfernung automatisch angepasst werden.",
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": { "client": ["de.fluessigfps.FluessigFps"] },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
